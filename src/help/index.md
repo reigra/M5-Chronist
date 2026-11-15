@@ -91,10 +91,12 @@ Zurück zum [Inhaltsverzeichnis](#inhaltsverzeichnis)
 Unter **Regeln** kannst du Regelwerke importieren, aktivieren/deaktivieren und priorisieren.
 
 1. Klicke in der Navigation auf **Regeln**.
-2. Importiere eine Regelwerk-Datei (JSON-Format) über den Button **Regeldateien importieren**.
+2. Importiere eine Regelwerk-Datei (JSON-Format) über den Button **Regeldateien / Datenblatt importieren**.
 3. Aktive Regeln werden zur Berechnung von Kosten und Werten herangezogen.
 4. Über **Priorität ändern** kannst du die Reihenfolge festlegen – weiter oben = höhere Priorität.
 5. Bei Konflikten gewinnt: Hausregel → Kernregel → sonstige (erster Treffer pro Feld).
+
+**Datenblatt für den PDF-Export:** Der PDF-Export füllt das offizielle M5-Datenblatt `Datenblaetter_M5edit2.pdf` aus. Die App enthält es nicht; lade es herunter und importiere es über denselben Button (du kannst Regeldateien und Datenblatt auch zusammen auswählen). Das Datenblatt stellte der Verlag für F&SF-Spiele auf midgard-online.de kostenlos bereit; die Seite ist im [Web-Archiv](https://web.archive.org/web/20260302074041/https://midgard-online.de/spielhilfen/datenblaetter.html) weiterhin abrufbar. Das Datenblatt wird nur lokal in deinem Browser gespeichert.
 
 <!--
 Regelwerke kannst du auch aus Google Drive importieren oder exportieren.
@@ -130,7 +132,7 @@ Zurück zum [Inhaltsverzeichnis](#inhaltsverzeichnis)
 
 **Backup erstellen:** Scrolle auf der Startseite nach unten zum Bereich **Backup**.
 
-- **Download Backup** — Lädt alle Charaktere und Regelwerke als ZIP-Datei herunter (`M5-Chronist_V<Version>_backup_YYYY-MM-DD.zip`).
+- **Download Backup** — Lädt alle Charaktere, Regelwerke und das importierte Datenblatt als ZIP-Datei herunter (`M5-Chronist_V<Version>_backup_YYYY-MM-DD.zip`).
 <!--
 - **Backup to Drive** — Lädt dasselbe Backup in dein Google Drive hoch (erfordert Verbindung).
 -->
@@ -139,6 +141,7 @@ Zurück zum [Inhaltsverzeichnis](#inhaltsverzeichnis)
 
 - Bestehende Charaktere können überschrieben, einzeln abgefragt oder übersprungen werden.
 - Alle Regelwerke werden mit ihren Prioritäten und Aktivierungsstatus wiederhergestellt.
+- Enthält das Backup ein Datenblatt, ersetzt es das aktuell importierte.
 
 Zurück zum [Inhaltsverzeichnis](#inhaltsverzeichnis)
 
@@ -151,6 +154,7 @@ M5 - Chronist ist freie Software unter der **GNU General Public License v3.0 (GP
 - **Quellcode:** [github.com/reigra/M5-Chronist](https://github.com/reigra/M5-Chronist)
 - **Herkunft:** M5 - Chronist ist ein Fork von **MagusNG** ([gitlab.com/silbaer/magusng-pwa](https://gitlab.com/silbaer/magusng-pwa)) und wird seit November 2026 eigenständig weiterentwickelt.
 - **LaTeX-Charakterbogen:** Die Dokumentklasse `m5figur-chronist` ist abgeleitet von [m5figur-mv](https://github.com/vaeth/m5figur-mv) von Martin Väth und steht unter der LaTeX Project Public License (LPPL 1.3c).
+- **PDF-Charakterbogen:** Der PDF-Export füllt die ausfüllbaren M5-Datenblätter (Figuren-, Abenteuer- und Zauberblatt) des Verlags für F&SF-Spiele aus, die du selbst importierst (siehe „Wie verwalte ich Regelwerke?“); die Werte werden nach dem offiziellen Datenblatt-Guide eingetragen. Bei Zaubern und Kampftechniken steht unter „Wirkung“ ein Verweis auf Buch und Seite (z. B. ARK 57, ARS 77). Die eingetragenen Werte verwenden die Schrift Liberation Sans (SIL Open Font License 1.1).
 
 Diese Software ist ein reines Fanprojekt. Die Rechte an Midgard und dem Midgard-Regelwerk liegen beim Verlag für F&SF-Spiele GbR, Stelzenberg.
 

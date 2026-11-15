@@ -11,9 +11,11 @@ deploy
 .env
 .env.*
 !.env.example
-# tools/LaTeX is imported by the app (?raw); everything else in tools/ is not needed
+# tools/LaTeX (?raw) and the PDF export font (?url) are imported by the app;
+# everything else in tools/ is not needed (local data sheet PDFs must stay out)
 tools/*
 !tools/LaTeX
+!tools/datenblatt/fonts
 docs
 Dockerfile
 .dockerignore
