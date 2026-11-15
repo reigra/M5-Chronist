@@ -2,7 +2,7 @@ import json
 import argparse
 from datetime import datetime, timezone
 import xml.etree.ElementTree as ET
-from helpers import attr, get_child, get_app_version, SPELL_GROUP_MAP
+from helpers import attr, get_child, get_app_version, SPELL_GROUP_MAP, fix_unit_superscripts, normalize_ap_cost
 
 def parse_zauber(el: ET.Element) -> dict:
     name = attr(el, 'Name')
@@ -34,11 +34,11 @@ def parse_zauber(el: ET.Element) -> dict:
         'spellGroup': spell_group,
         'elements': elements,
         'material': None,
-        'apCost': attr(dp, 'AP'),
+        'apCost': normalize_ap_cost(attr(dp, 'AP')),
         'castingTime': attr(dp, 'Zauberdauer'),
-        'range': attr(dp, 'Reichweite'),
+        'range': fix_unit_superscripts(attr(dp, 'Reichweite')),
         'targetType': attr(dp, 'Wirkungsziel'),
-        'effectArea': attr(dp, 'Wirkungsbereich'),
+        'effectArea': fix_unit_superscripts(attr(dp, 'Wirkungsbereich')),
         'duration': attr(dp, 'Wirkungsdauer'),
         'origin': attr(dp, 'Ursprung'),
         # shortDescription und source werden nicht gesetzt (Merge kann sie aus anderen Quellen füllen)

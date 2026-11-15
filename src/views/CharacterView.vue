@@ -7,48 +7,19 @@ import { characterStorage } from '../services/CharacterStorage'
 import type { ValidationResult } from '../types/CharacterValidation'
 import { computeGrad, esForNextGrad } from '../services/GradUtils'
 import { sheetSkillService } from '../services/SheetSkillService'
+import { buildCombatRows, type CombatRow } from '../services/CombatUtils'
 import { isCaster as checkCaster, canLearnTechniques, resolveName } from '../services/CharacterService'
 import { UI } from '../constants/ui'
 import type { Character } from '../types/Character'
 import type { RulesData } from '../types/Rules'
 import { latexExportService } from '../services/LatexExportService'
-import { sanitizeFileName, saveFileAs, isDriveAvailable } from '../services/FileProvider'
+import { sanitizeFileName, saveFileAs, isDriveAvailable, canShowPdfInline } from '../services/FileProvider'
+import PdfPreview from '../components/PdfPreview.vue'
+import SheetTemplateMissingDialog from '../components/SheetTemplateMissingDialog.vue'
+import { sheetTemplateStorage } from '../services/SheetTemplateStorage'
 import { useNotifications } from '../composables/useNotifications'
-//import clsContent from '../../tools/LaTeX/m5figur-mv.cls?raw'
-import clsContent from '../../tools/LaTeX/m5figur-chronist.cls?raw'
-
-// ── Helpers ────────────────────────────────────────────────────────────────────
-
-/**
- * Add a numeric bonus to a dice damage string.
- * e.g. "1W6+1" + 3 → "1W6+4", "2W6-2" + 3 → "2W6+1"
- */
-function addDamageBonus(damage: string, bonus: number): string {
-  if (bonus === 0) return damage
-  const clean = damage.replace(/\s+/g, '')
-  const m = clean.match(/^(\d+)W(\d+)([+-]\d+)?$/i)
-  if (!m) return damage
-  const base = m[3] ? parseInt(m[3], 10) : 0
-  const total = base + bonus
-  if (total === 0) return `${m[1]}W${m[2]}`
-  const sign = total >= 0 ? '+' : ''
-  return `${m[1]}W${m[2]}${sign}${total}`
-}
-
-function weaponTypeSortKey(group: string): number {
-  if (group.includes('Angriff')) return 0
-  if (group.includes('Fern')) return 1
-  if (group.includes('Verteidigung')) return 2
-  return 0
-}
-
-interface CombatRow {
-  name: string
-  ew: number
-  damageDisplay: string | null
-  apSchutz: number | null
-  isDefense: boolean
-}
+import { pdfSheetService } from '../services/PdfSheetService'
+import sheetFontUrl from '../../tools/datenblatt/fonts/LiberationSans-Regular.ttf?url'
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
@@ -62,9 +33,10 @@ const loadError = ref(false)
 const validationResult = ref<ValidationResult | null>(null)
 const { error, ok } = useNotifications()
 
-const isOnline = ref(navigator.onLine)
-window.addEventListener('online', () => { isOnline.value = true })
-window.addEventListener('offline', () => { isOnline.value = false })
+const pdfExporting = ref(false)
+/** Generated PDF shown in the preview overlay; null when closed */
+const pdfPreview = ref<{ pdf: Blob; fileName: string } | null>(null)
+const sheetTemplateMissing = ref(false)
 const showSpellDetail = ref(false)
 const validationExpanded = ref(false)
 const autoFixing = ref(false)
@@ -228,71 +200,7 @@ const learnedRows = computed(() => skillRows.value.filter(r => !r.isWeapon && !r
 const unlearnedRows = computed(() => skillRows.value.filter(r => r.unlearned))
 
 /** Weapons from inventory with combat stats. */
-const combatRows = computed((): CombatRow[] => {
-  const c = character.value
-  if (!c) return []
-
-  const rows: (CombatRow & { sortKey: number })[] = []
-
-  const boni = c.boni
-  const hasSkill = (id: string) => c.skills.some(s => s.skillId === id)
-  const skillVal = (id: string) => c.skills.find(s => s.skillId === id)?.value ?? 0
-
-  // ── 1. Feste Fertigkeiten (festgelegte Reihenfolge) ──
-
-  if (hasSkill('Abwehr')) {
-    rows.push({
-      name: 'Abwehr', ew: skillVal('Abwehr') + (boni?.AbB ?? 0),
-      damageDisplay: null, apSchutz: null, isDefense: false, sortKey: 0,
-    })
-  }
-
-  if (hasSkill('Resistenz')) {
-    const v = skillVal('Resistenz')
-    rows.push({ name: 'Resistenz (Geist)', ew: v + (boni?.ResBg ?? 0), damageDisplay: null, apSchutz: null, isDefense: false, sortKey: 1 })
-    rows.push({ name: 'Resistenz (Körper)', ew: v + (boni?.ResBk ?? 0), damageDisplay: null, apSchutz: null, isDefense: false, sortKey: 2 })
-  }
-
-  if (hasSkill('Raufen')) {
-    rows.push({
-      name: 'Raufen', ew: skillVal('Raufen') + (boni?.AnB ?? 0),
-      damageDisplay: addDamageBonus('1W6-4', boni?.SchB ?? 0), apSchutz: null, isDefense: false, sortKey: 3,
-    })
-  }
-
-  // ── 2. Waffen aus Inventar ──
-
-  for (const item of (c.inventory ?? []).filter(i => i.waffe)) {
-    const group = item.group ?? ''
-    const sk = weaponTypeSortKey(group) + 4
-
-    if (group.includes('Verteidigung')) {
-      rows.push({
-        name: item.name, ew: skillVal(item.skillId ?? '') + (item.abb ?? 0),
-        damageDisplay: null, apSchutz: item.saveAP ?? null, isDefense: true, sortKey: sk,
-      })
-      continue
-    }
-
-    const anbTotal = (boni?.AnB ?? 0) + (item.anb ?? 0) + ((item.spezialwaffe ?? false) ? 2 : 0)
-    const ew = skillVal(item.skillId ?? '') + anbTotal
-
-    let damageDisplay: string | null = null
-    if (item.damage) {
-      const schbTotal = group.includes('Angriff')
-        ? (boni?.SchB ?? 0) + (item.schb ?? 0)
-        : (item.schb ?? 0)
-      damageDisplay = addDamageBonus(item.damage, schbTotal)
-    }
-
-    rows.push({ name: item.name, ew, damageDisplay, apSchutz: null, isDefense: false, sortKey: sk })
-  }
-
-  // ── 3. Sortieren ──
-
-  rows.sort((a, b) => a.sortKey - b.sortKey || a.name.localeCompare(b.name))
-  return rows
-})
+const combatRows = computed((): CombatRow[] => (character.value ? buildCombatRows(character.value) : []))
 
 /** Adjust PP for a learned skill and persist. */
 async function adjustPp(skillId: string, delta: number): Promise<void> {
@@ -369,39 +277,40 @@ async function exportLatex(): Promise<void> {
   }
 }
 
-function exportLatexPdf(): void {
+/**
+ * Fill the user-imported M5 data sheet template (works offline). Without an
+ * imported template, a dialog explains where to get and how to import it. Shows a preview with
+ * download and print buttons; browsers without inline PDF display save it directly.
+ */
+async function exportPdf(): Promise<void> {
   const char = character.value; const r = rules.value
-  if (!char || !r) return
-  if (!isOnline.value) {
-    error('PDF-Export benötigt eine Internetverbindung.')
-    return
+  if (!char || !r || pdfExporting.value) return
+  pdfExporting.value = true
+  try {
+    const load = async (url: string): Promise<ArrayBuffer> => {
+      const response = await fetch(url)
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
+      return response.arrayBuffer()
+    }
+    const [template, font] = await Promise.all([sheetTemplateStorage.load(), load(sheetFontUrl)])
+    if (!template) {
+      sheetTemplateMissing.value = true
+      return
+    }
+    const pages = pdfSheetService.buildSheet(char, r)
+    const bytes = await pdfSheetService.render(template, font, pages)
+    const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' })
+    const fileName = sanitizeFileName(char.name) + '.pdf'
+    if (canShowPdfInline()) {
+      pdfPreview.value = { pdf: blob, fileName }
+    } else {
+      await saveFileAs(blob, fileName, 'application/pdf')
+    }
+  } catch (e) {
+    error(UI.sheetExportPdfError + (e instanceof Error ? ` ${e.message}` : ''))
+  } finally {
+    pdfExporting.value = false
   }
-
-  const tex = latexExportService.generate(char, r)
-  const form = document.createElement('form')
-  form.action = 'https://texlive.net/cgi-bin/latexcgi'
-  form.method = 'POST'
-  form.enctype = 'multipart/form-data'
-  form.target = '_blank'
-
-  const addField = (name: string, value: string) => {
-    const input = document.createElement('input')
-    input.type = 'hidden'
-    input.name = name
-    input.value = value
-    form.appendChild(input)
-  }
-
-  addField('filename[]', 'document.tex')
-  addField('filecontents[]', tex)
-  addField('filename[]', 'm5figur-chronist.cls')
-//  addField('filename[]', 'm5figur-mv.cls')
-  addField('filecontents[]', clsContent)
-  addField('return', 'pdf')
-
-  document.body.appendChild(form)
-  form.submit()
-  document.body.removeChild(form)
 }
 
 onMounted(async () => {
@@ -499,10 +408,9 @@ onMounted(async () => {
           >{{ UI.sheetExportLatex }}</button>
           <button
             class="btn-nav"
-            :disabled="isUnsupportedType || !isOnline"
-            :title="!isOnline ? 'PDF-Export benötigt Internet' : ''"
-            @click="exportLatexPdf"
-          >{{ UI.sheetExportLatexPdf }}</button>
+            :disabled="isUnsupportedType || pdfExporting"
+            @click="exportPdf"
+          >{{ UI.sheetExportPdf }}</button>
           <button
             v-if="isDriveAvailable()"
             class="btn-nav"
@@ -828,6 +736,14 @@ onMounted(async () => {
       </div>
 
     </template>
+
+    <SheetTemplateMissingDialog v-if="sheetTemplateMissing" @close="sheetTemplateMissing = false" />
+    <PdfPreview
+      v-if="pdfPreview"
+      :pdf="pdfPreview.pdf"
+      :file-name="pdfPreview.fileName"
+      @close="pdfPreview = null"
+    />
   </main>
 </template>
 

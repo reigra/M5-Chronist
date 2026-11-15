@@ -5,10 +5,14 @@ import { UI, SOURCE_REPO_URL } from '../constants/ui'
 import { isDriveAvailable } from '../services/FileProvider'
 import { useNotifications } from '../composables/useNotifications'
 import type { SourceSummary, AssetLink } from '../services/RulesStorage'
+import {
+  sheetTemplateStorage, SHEET_TEMPLATE_DOWNLOAD_URL, type SheetTemplateInfo,
+} from '../services/SheetTemplateStorage'
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
 const sources        = ref<SourceSummary[]>([])
+const sheetTemplate  = ref<SheetTemplateInfo | null>(null)
 const loading        = ref(true)
 const assetLinks     = ref<AssetLink[]>([])
 const reorderMode    = ref(false)
@@ -39,13 +43,41 @@ async function loadList(): Promise<void> {
  * Each imported file is stored in IndexedDB and enabled by default.
  */
 async function importFiles(): Promise<void> {
+  const templateBefore = sheetTemplate.value?.importedAt
   try {
     await rulesStorage.importFiles()
-    await loadList()
   } catch (e) {
     if (e instanceof Error && e.name !== 'AbortError') {
       error(e.message)
     }
+  }
+  await loadList()
+  await loadSheetTemplate()
+  if (sheetTemplate.value && sheetTemplate.value.importedAt !== templateBefore) {
+    ok(UI.sheetTemplateImportedOk)
+  }
+}
+
+/**
+ * Load the metadata of the imported data sheet template.
+ */
+async function loadSheetTemplate(): Promise<void> {
+  try {
+    sheetTemplate.value = await sheetTemplateStorage.info()
+  } catch (e) {
+    error(e instanceof Error ? e.message : 'Failed to load the data sheet template.')
+  }
+}
+
+/**
+ * Delete the imported data sheet template.
+ */
+async function removeSheetTemplate(): Promise<void> {
+  try {
+    await sheetTemplateStorage.remove()
+    sheetTemplate.value = null
+  } catch (e) {
+    error(e instanceof Error ? e.message : 'Failed to remove the data sheet template.')
   }
 }
 
@@ -150,7 +182,10 @@ async function moveDown(index: number): Promise<void> {
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────────
 
-onMounted(loadList)
+onMounted(() => {
+  void loadList()
+  void loadSheetTemplate()
+})
 </script>
 
 <template>
@@ -244,6 +279,24 @@ onMounted(loadList)
           {{ reorderMode ? UI.rulesReorderExit : UI.rulesReorderBtn }}
         </button>
       </div>
+
+      <section class="sheet-template">
+        <h2>{{ UI.sheetTemplateTitle }}</h2>
+        <p v-if="sheetTemplate" class="sheet-template__status">
+          <span>
+            {{ sheetTemplate.fileName }} —
+            {{ UI.sheetTemplateImportedAt }} {{ new Date(sheetTemplate.importedAt).toLocaleDateString('de-DE') }}
+          </span>
+          <button class="btn-remove" @click="removeSheetTemplate">{{ UI.delete }}</button>
+        </p>
+        <p v-else class="sheet-template__status sheet-template__status--missing">
+          {{ UI.sheetTemplateNotImported }}
+        </p>
+        <p class="sheet-template__hint">
+          {{ UI.sheetTemplateDownloadHint }}
+          <a :href="SHEET_TEMPLATE_DOWNLOAD_URL" target="_blank" rel="noopener noreferrer">{{ UI.sheetTemplateDownloadLink }}</a>
+        </p>
+      </section>
 
       <p class="import-hint">
         Regelwerkdateien werden als JSON-Dateien im M5-Chronist-Format erstellt.
@@ -380,6 +433,37 @@ onMounted(loadList)
 }
 
 .import-hint a {
+  color: #2a4a7a;
+}
+
+.sheet-template {
+  margin: 1.25rem 0 1rem;
+}
+
+.sheet-template h2 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.sheet-template__status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 0.4rem;
+}
+
+.sheet-template__status--missing {
+  color: #a05a00;
+}
+
+.sheet-template__hint {
+  font-size: 0.88rem;
+  color: #555;
+  margin: 0;
+}
+
+.sheet-template__hint a {
   color: #2a4a7a;
 }
 </style>

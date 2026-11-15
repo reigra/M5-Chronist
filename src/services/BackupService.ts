@@ -6,6 +6,7 @@
  *   metadata.json                         ← BackupMetadata (exportedAt, appVersion, sources[])
  *   rules/<id>.json                       ← one RulebookData per source
  *   characters/<name>_<id>.json           ← one Character per entry (id prevents name collisions)
+ *   sheet-template/<file name>.pdf        ← imported data sheet template (optional)
  *
  * All files use the same JSON format as the respective single-file export.
  */
@@ -14,6 +15,7 @@ import type { Character } from '../types/Character'
 import type { RulebookData } from '../types/Rules'
 import { characterStorage } from './CharacterStorage'
 import { rulesStorage } from './RulesStorage'
+import { sheetTemplateStorage, type SheetTemplateInfo } from './SheetTemplateStorage'
 import { GoogleDriveProvider, saveFileAs, sanitizeFileName, formatDate } from './FileProvider'
 
 export interface BackupMetadata {
@@ -28,6 +30,17 @@ export interface BackupMetadata {
     priority: number
     enabled: boolean
   }>
+  /** Imported data sheet template, if any (file in sheet-template/). */
+  sheetTemplate?: SheetTemplateInfo
+}
+
+const SHEET_TEMPLATE_DIR = 'sheet-template/'
+
+/** Data sheet template read from a backup. */
+export interface RestoredSheetTemplate {
+  fileName: string
+  importedAt?: string
+  data: ArrayBuffer
 }
 
 /**
@@ -47,6 +60,8 @@ export interface RestoreInfo {
   metadata: BackupMetadata | null
   newCharacters: Character[]
   conflicts: RestoreConflict[]
+  /** Data sheet template contained in the backup, if any */
+  sheetTemplate: RestoredSheetTemplate | null
 }
 
 /**
@@ -55,9 +70,10 @@ export interface RestoreInfo {
  * the generated Blob together with the suggested file name.
  */
 async function buildBackupZip(): Promise<{ blob: Blob; backupName: string }> {
-  const [sources, charSummaries] = await Promise.all([
+  const [sources, charSummaries, sheetTemplate] = await Promise.all([
     rulesStorage.getAllSources(),
     characterStorage.list(),
+    sheetTemplateStorage.loadWithInfo(),
   ])
 
   const characters: Character[] = []
@@ -80,6 +96,12 @@ async function buildBackupZip(): Promise<{ blob: Blob; backupName: string }> {
     zip.file(`rules/${fileName}`, JSON.stringify(source.data, null, 2))
   }
 
+  // ── Data sheet template ───────────────────────────────────────────────────────
+  if (sheetTemplate) {
+    const baseName = sanitizeFileName(sheetTemplate.fileName.replace(/.pdf$/i, ''))
+    zip.file(`${SHEET_TEMPLATE_DIR}${baseName}.pdf`, sheetTemplate.data)
+  }
+
   // ── Metadata ──────────────────────────────────────────────────────────────────
   const metadata: BackupMetadata = {
     exportedAt: new Date().toISOString(),
@@ -91,6 +113,9 @@ async function buildBackupZip(): Promise<{ blob: Blob; backupName: string }> {
       priority: s.priority,
       enabled: s.enabled,
     })),
+    ...(sheetTemplate && {
+      sheetTemplate: { fileName: sheetTemplate.fileName, importedAt: sheetTemplate.importedAt },
+    }),
   }
   zip.file('metadata.json', JSON.stringify(metadata, null, 2))
 
@@ -147,6 +172,7 @@ async function parseBackupZip(data: Blob): Promise<RestoreInfo> {
   const rules: RulebookData[] = []
   const chars: Character[]    = []
   let metadata: BackupMetadata | null = null
+  let templateFile: { path: string; data: ArrayBuffer } | null = null
 
   const tasks: Promise<void>[] = []
 
@@ -160,6 +186,10 @@ async function parseBackupZip(data: Blob): Promise<RestoreInfo> {
     } else if (path.startsWith('characters/') && path.endsWith('.json')) {
       tasks.push(
         file.async('string').then(text => { chars.push(JSON.parse(text)) }),
+      )
+    } else if (path.startsWith(SHEET_TEMPLATE_DIR) && path.toLowerCase().endsWith('.pdf')) {
+      tasks.push(
+        file.async('arraybuffer').then(data => { templateFile = { path, data } }),
       )
     } else if (path === 'metadata.json') {
       tasks.push(
@@ -186,7 +216,16 @@ async function parseBackupZip(data: Blob): Promise<RestoreInfo> {
     }
   }
 
-  return { rules, metadata, newCharacters, conflicts }
+  // Assigned in callbacks, so TypeScript narrows the lets to null here
+  const meta = metadata as BackupMetadata | null
+  const tpl = templateFile as { path: string; data: ArrayBuffer } | null
+  const sheetTemplate: RestoredSheetTemplate | null = tpl && {
+    fileName: meta?.sheetTemplate?.fileName ?? tpl.path.slice(SHEET_TEMPLATE_DIR.length),
+    importedAt: meta?.sheetTemplate?.importedAt,
+    data: tpl.data,
+  }
+
+  return { rules, metadata, newCharacters, conflicts, sheetTemplate }
 }
 
 /**
@@ -218,8 +257,8 @@ export async function restoreFromDrive(): Promise<RestoreInfo> {
 }
 
 /**
- * Execute a restore: write all rules, apply metadata, then save characters
- * according to the chosen resolution strategy.
+ * Execute a restore: write all rules, apply metadata, save characters according
+ * to the chosen resolution strategy, then restore the data sheet template.
  *
  * @param info       - Parsed backup data from restoreFromBackup() / restoreFromDrive().
  * @param resolution - 'all' = overwrite all conflicting characters;
@@ -267,5 +306,12 @@ export async function executeRestore(
         await characterStorage.save(conflict.incoming)
       }
     }
+  }
+
+  // 5. Restore the data sheet template last (replaces the current one), so a
+  //    rejected template does not prevent the character restore
+  if (info.sheetTemplate) {
+    const t = info.sheetTemplate
+    await sheetTemplateStorage.importData(t.data, t.fileName, t.importedAt)
   }
 }

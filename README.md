@@ -28,7 +28,7 @@ M5 - Chronist hält die Geschichte deiner Helden fest: Charaktere werden angeleg
 - Charaktere als Dateien speichern (kein Cloud-Konto erforderlich)
 - Regelwerke (Fertigkeiten, Kosten, Rassen, Typen) aus lokalen Dateien laden
 - Ausrüstungsverwaltung (Waffen, Rüstung, Gegenstände)
-- Charakterbogen als LaTeX/PDF exportieren
+- Charakterbogen als ausfüllbares PDF (offizielle M5-Datenblätter, offline; das Datenblatt wird selbst importiert) oder als LaTeX exportieren
 - Backup und Wiederherstellung aller Daten als ZIP-Datei
 - Google Drive Integration (Import/Export von Charakteren, Regelwerken und Backups)
 
@@ -118,7 +118,7 @@ Schritt-für-Schritt-Assistent zur Erstellung eines neuen Charakters.
 Schritte: Rasse → Typ → Herkunft → Stand → Grundeigenschaften → Abgeleitete Werte → Startfertigkeiten.
 
 ### 2. Charakterbogen
-Ansicht des aktuellen Charakterzustands mit allen Eigenschaften, Fertigkeiten und Metadaten, inklusive LaTeX/PDF-Export.
+Ansicht des aktuellen Charakterzustands mit allen Eigenschaften, Fertigkeiten und Metadaten, inklusive PDF-Export (ausgefüllte M5-Datenblätter) und LaTeX-Export.
 
 ### 3. Charaktersteigerung
 Verwaltung von Erfahrungspunkten (EP), Lernen und Steigern von Fertigkeiten gemäß den Regelkosten.

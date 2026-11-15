@@ -203,7 +203,12 @@ export const UI = {
   sheetExportHint:      'Charakter exportieren',
   sheetUnsupportedType: 'Charakter wird von geladenen Regelwerken nicht unterstützt.',
   sheetExportLatex:     'Download LaTeX',
-  sheetExportLatexPdf:  'Download PDF',
+  sheetExportPdf:       'Download PDF',
+  sheetExportPdfError:  'PDF-Export fehlgeschlagen:',
+  pdfPreviewTitle:      'PDF-Vorschau',
+  pdfPreviewDownload:   'Download',
+  pdfPreviewPrint:      'Drucken',
+  pdfPreviewClose:      'Schließen',
 
   // ── Fortschritt (AdvancementView) ────────────────────────────────────────────
   advAddEp:             'EP hinzufügen',
@@ -294,7 +299,23 @@ export const UI = {
 
   // ── Regeln (RulesView) ───────────────────────────────────────────────────────
   rulesTitle:          'Regeln',
-  rulesImportBtn:      'Regeldateien importieren…',
+  rulesImportBtn:      'Regeldateien / Datenblatt importieren…',
+  rulesImportPickerDescription: 'Regeldateien (JSON) und Datenblatt (PDF)',
+  sheetTemplateTitle:      'Datenblatt-Vorlage (PDF-Export)',
+  sheetTemplateImportedAt: 'Importiert am',
+  sheetTemplateNotImported:
+    'Nicht importiert. Der PDF-Export braucht das Datenblatt Datenblaetter_M5edit2.pdf; importiere es über die Schaltfläche oben.',
+  sheetTemplateImportedOk: 'Datenblatt-Vorlage importiert.',
+  sheetTemplateInvalid:
+    'Die PDF-Datei ist nicht das unterstützte Datenblatt Datenblaetter_M5edit2.pdf.',
+  sheetTemplateDownloadHint:
+    'Das Datenblatt stellte der Verlag für F&SF-Spiele auf midgard-online.de kostenlos bereit. Die Seite ist im Web-Archiv weiterhin abrufbar:',
+  sheetTemplateDownloadLink: 'Datenblätter im Web-Archiv',
+  sheetTemplateMissingTitle: 'Datenblatt-Vorlage fehlt',
+  sheetTemplateMissingText:
+    'Für den PDF-Export wird das Datenblatt Datenblaetter_M5edit2.pdf benötigt. Lade es herunter und importiere es unter „Regeln“ (Schaltfläche „Regeldateien / Datenblatt importieren…“).',
+  sheetTemplateToRules:      'Zu den Regeln',
+  sheetTemplateClose:        'Schließen',
   rulesReorderBtn:     'Priorität ändern',
   rulesReorderExit:    'Fertig',
   rulesReorderCol:     'Verschieben',
