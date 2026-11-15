@@ -83,6 +83,18 @@ export function sanitizeFileName(s: string): string {
   return s.replace(/[\\/:*?"<>|]/g, '_').trim()
 }
 
+/**
+ * True if the browser can show a PDF inline (e.g. in an iframe) with all pages.
+ * Android Chrome has no inline viewer and iOS/iPadOS Safari shows only the first page
+ * in an iframe, so mobile devices fall back to a direct download.
+ */
+export function canShowPdfInline(): boolean {
+  if ((navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled === false) return false
+  const ua = navigator.userAgent
+  const isIpadOs = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1
+  return !(/Android|iPhone|iPad|iPod/i.test(ua) || isIpadOs)
+}
+
 export function isDriveAvailable(): boolean {
   return !!import.meta.env.VITE_GOOGLE_CLIENT_ID
 }

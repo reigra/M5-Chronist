@@ -46,7 +46,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 sys.path.insert(0, str(SCRIPT_DIR.parent))
 from rulebook_combiner import combine as combine_rulebook
 from pdf_imprint import extract_imprint_version
-from helpers import SPELL_GROUP_MAP
+from helpers import SPELL_GROUP_MAP, fix_unit_superscripts, normalize_ap_cost
 
 
 def find_arkanum_pdf() -> str:
@@ -244,11 +244,11 @@ class SpellData:
             "spellGroup":       SPELL_GROUP_MAP.get(self.spell_group, self.spell_group),
             "elements":         self.elements,
             "material":         self.material,
-            "apCost":           self.ap_cost,
+            "apCost":           normalize_ap_cost(self.ap_cost),
             "castingTime":      self.casting_time,
-            "range":            self.range_val,
+            "range":            fix_unit_superscripts(self.range_val),
             "targetType":       self.target_type,
-            "effectArea":       self.effect_area,
+            "effectArea":       fix_unit_superscripts(self.effect_area),
             "duration":         self.duration,
             "origin":           self.origin,
             "source":           self.source,

@@ -289,7 +289,7 @@ Jede Quelldatei enthält einen Metadaten-Block und beliebig viele der folgenden 
 | `spellGroup` | `string` | Zaubergruppe — entspricht einem Schlüssel in `type.spellCosts` |
 | `elements` | `string[]` | Zugeordnete Elemente |
 | `material` | `string \| null` | Benötigte Materialkomponente, `null` wenn keine |
-| `apCost` | `string` | AP-Kosten (String, da Werte wie `"1 je Wesen"` möglich) |
+| `apCost` | `string` | AP-Kosten (String, da Werte wie `"1 je Wesen"` möglich). Mengenabhängige Kosten immer als `"<AP> je <Einheit>"` mit ausgeschriebener Einheit und hochgestellten Potenzen (`"1 je m²"`, nicht `"1:m 2"`) |
 | `castingTime` | `string` | Zauberzeit (z.B. `"10 sec"`) |
 | `range` | `string` | Reichweite (z.B. `"-"`, `"20 m"`) |
 | `targetType` | `string` | Zieltyp (z.B. `"Körper"`, `"Umgebung"`) |

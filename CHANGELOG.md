@@ -1,5 +1,45 @@
-- Umlaute in LaTeX robuster gemacht
+## [v0.18.1] - 2026-11-15
+
+### PDF-Datenblatt
+- PDF-Export füllt das offizielle M5-Datenblatt (Figuren-, Abenteuer- und Zauberblatt) direkt in der App, auch offline; Vorschau mit Download und Drucken
+- Kampftechniken und Kampfverse auf einem eigenen Blatt; bei Zaubern und Techniken steht unter „Wirkung“ ein Verweis auf Buch und Seite (z. B. ARK 57)
+- Das Datenblatt (Datenblaetter_M5edit2.pdf) wird nicht mitgeliefert: Import zusammen mit den Regeldateien unter „Regeln“, Hinweis mit Download-Link im Web-Archiv, wenn es fehlt
+- Backup und Wiederherstellung enthalten das importierte Datenblatt
+- Eingetragene Werte in Liberation Sans (SIL Open Font License), damit Sonderzeichen wie ∞ korrekt erscheinen
+
+## [v0.18.0] - 2026-11-04
+
+### Kampftechniken (Ars Armorum)
+- Neue Seite „Kampftechniken“: Techniken lernen mit Kosten, Voraussetzungen und Rängen aus den Regeldaten
+- Kampftechniken im Charakterblatt, in der Navigation, im Charakter-Editor und in der Validierung
+- Techniken bleiben bei automatischen Korrekturen erhalten; der Button erscheint nur, wenn Techniken geladen sind
+
+### Rule Parse Scripte
+- Ars Armorum: Technik-Index, Kampftechniken und Kampfverse (als Zauber) werden geparst und ins Regelwerk geschrieben
+- Ars Armorum: Fixes für KiDo-Fertigkeit, mehrzeilige Waffen, Farbvarianten und Ligaturen
+- Zauber: AP-Kosten einheitlich als „<AP> je <Einheit>“ (z. B. „2 je Wesen“) und m²/m³ wiederhergestellt
+
+### Hosting & Deployment
+- Docker-Image (nginx) und automatisches Deployment per GitHub Actions mit Caddy und Let's Encrypt
+- Fix: App lud nicht, weil nginx die Standard-MIME-Typen verlor
+- Node 24 LTS
+
+### Hilfe
+- Google-Drive-Optionen in der Hilfe ausgeblendet
+
+### Umbenennung
+- MagusNG heißt jetzt M5 - Chronist (Fork, eigenständig weiterentwickelt)
+- Neue Datenbanknamen (`M5-Chronist`, `M5-Chronist-Rules`) und Google-Drive-Ordner `M5-Chronist`: Daten aus MagusNG werden nicht automatisch übernommen; zum Umziehen dort ein Backup erstellen und hier wiederherstellen
+
+### Lernen & Steigern
 - Ausbildung als Belohnung: Umschalter Normal/Belohnung auf den Seiten Steigern und Zauber sowie in den Bestätigungsdialogen (kein Lehrgeld, halbe EP für Steigern und Zauber, PP werden zuerst abgezogen)
+
+### Rule Parse Scripte
+- Kodex-Parser auf die neue Kodex-Ausgabe angepasst
+- Start-Installation.cmd nutzt uv, falls vorhanden, sonst das globale Python
+
+### Fixes
+- Umlaute in LaTeX robuster gemacht
 
 ## [v0.17.1] - 2026-08-18
 - Hosting jetzt auf Cloudflare (https://magusng.silber.de / https://magusng-dev.silbaer.de)

@@ -48,8 +48,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Alle App-Assets (JS, CSS, HTML, SVG) vorcachen
-        globPatterns: ['**/*.{js,css,html,svg,ico,png,woff2}'],
+        // Alle App-Assets (JS, CSS, HTML, SVG, Schrift für den PDF-Export) vorcachen
+        globPatterns: ['**/*.{js,css,html,svg,ico,png,woff2,ttf}'],
         // Navigations-Fallback: SPA-Routen offline bedienen
         navigateFallback: 'index.html',
       },

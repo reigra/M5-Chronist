@@ -41,3 +41,6 @@ Thumbs.db
 /tools/scripts/skill_sort.py
 /nginx/magus.conf
 /tools/LaTeX/m5bsp-mv.tex
+
+# M5 data sheet PDFs are not redistributed; users import them in the app
+/tools/datenblatt/*.pdf

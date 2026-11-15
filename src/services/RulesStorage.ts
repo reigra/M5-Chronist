@@ -1,6 +1,8 @@
 import type { RulebookData, RulesData } from '../types/Rules'
 import type { CharacterType } from '../types/CharacterType'
 import { GoogleDriveProvider, formatDate, sanitizeFileName } from './FileProvider'
+import { sheetTemplateStorage } from './SheetTemplateStorage'
+import { UI } from '../constants/ui'
 
 const DB_NAME = 'M5-Chronist-Rules'
 const DB_VERSION = 1
@@ -80,6 +82,7 @@ export class RulesStorage {
    * Open a multi-file picker and import each selected JSON file as a source.
    * Each file must contain a valid "metadata.id" and "metadata.title".
    * Importing a file with an existing ID overwrites the previous entry.
+   * A selected PDF is imported as the data sheet template (see SheetTemplateStorage).
    *
    * @returns Summaries of all successfully imported sources.
    * @throws  If the browser does not support the File System Access API,
@@ -91,7 +94,10 @@ export class RulesStorage {
     }
 
     const fileHandles: FileSystemFileHandle[] = await (window as any).showOpenFilePicker({
-      types: [{ description: 'JSON rules file', accept: { 'application/json': ['.json'] } }],
+      types: [{
+        description: UI.rulesImportPickerDescription,
+        accept: { 'application/json': ['.json'], 'application/pdf': ['.pdf'] },
+      }],
       multiple: true,
     })
 
@@ -99,6 +105,11 @@ export class RulesStorage {
 
     for (const handle of fileHandles) {
       const file = await handle.getFile()
+      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+        // The data sheet template is not a rule source; it is stored separately
+        await sheetTemplateStorage.importFile(file)
+        continue
+      }
       const text = await file.text()
       const data = JSON.parse(text) as RulebookData
 
